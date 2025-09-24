@@ -145,8 +145,10 @@ After defining the interface we define:
 - `IPCInterfaceProxy`: client-role
 - `IPCInterfaceSkeleton`: server-role
 
+You can have a deeper look into this architecture here: [Eclipse S-Core Communication Doc](https://eclipse-score.github.io/score/main/features/communication/docs/architecture/index.html#frontend)
+
 ### 2.3 Producer
-The producer will (as its name suggests) produce the data.
+The producer will (as its name suggests) produce/send the data.
 
 Go inside the `producer` directory and create a new file called `producer.h`.
 
@@ -172,3 +174,55 @@ class Producer
 
 #endif //SCORE_PRODUCER_H
 ```
+
+Also create the file `producer.cpp`.
+
+```cpp
+#include "producer.h"
+#include "src/message_data.h"
+
+Producer::Producer(const score::mw::com::impl::InstanceSpecifier& instance_specifier)
+  : create_result(com_example::IPCInterfaceSkeleton::Create(instance_specifier))
+{
+}
+
+int Producer::RunProducer(const std::chrono::milliseconds cycle_time,
+                      const std::size_t num_cycles)
+{
+  if (!create_result.has_value())
+  {
+    std::cerr << "Skeleton was not created. Can not run producer!\n"; 
+    return EXIT_FAILURE;
+  }
+  auto& skeleton = create_result.value();
+
+  const auto offer_result = skeleton.OfferService();
+
+  if (!offer_result.has_value())
+  {
+    std::cerr << "Unable to offer service for skeleton!\n";
+    return EXIT_FAILURE;
+  }
+
+  std::cout << "Starting to send data\n";
+
+  for (std::size_t cycle = 0U; cycle < num_cycles || num_cycles == 0U; ++cycle)
+  {
+    auto cycle_message = "Message " + std::to_string(cycle);
+    auto message = com_example::Message{.message=cycle_message};
+    std::cout << "Sending: " << cycle_message << std::endl;
+    skeleton.message_.Send(std::move(message));
+
+    std::this_thread::sleep_for(cycle_time);
+  }
+
+  skeleton.StopOfferService();
+
+  return EXIT_SUCCESS;
+}
+```
+
+### 2.4 Consumer
+On the other side the consumer will consume/receive the data.
+
+Go inside the `consumer` directory and create a new file called `consumer.h`
