@@ -175,7 +175,10 @@ class Producer
 #endif //SCORE_PRODUCER_H
 ```
 
-Also create the file `producer.cpp`.
+As you can see the header is lightweight, we will only need to use the Constructor and `RunProducer` from outside.
+`create_result` is our `IPCInterfaceSkeleton` specified with the `instance_specifier` out of our `score_mw_com.json`.
+
+After that create the file `producer.cpp`.
 
 ```cpp
 #include "producer.h"
@@ -221,6 +224,16 @@ int Producer::RunProducer(const std::chrono::milliseconds cycle_time,
   return EXIT_SUCCESS;
 }
 ```
+
+Here we have a bit more code.
+
+Let's start with the constructor, which only initializes `create_result`.
+
+More complex is `RunProducer`, where we first check if the initialization of `create_result` was successful.
+Then we offer our service and also check if it was successful.
+If so, we start to send our messages in a loop.
+
+At the end we need to stop offering the service.
 
 ### 2.4 Consumer
 On the other side the consumer will consume/receive the data.
